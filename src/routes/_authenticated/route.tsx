@@ -5,11 +5,15 @@ import { checkAdminSession } from '@/functions/auth';
 export const Route = createFileRoute('/_authenticated')({
   ssr: false,
   beforeLoad: async () => {
+    if (!firebaseAuth) {
+      throw redirect({ to: '/auth' });
+    }
+    const auth = firebaseAuth;
     // Wait for Firebase auth state to resolve
-    let user = firebaseAuth.currentUser;
+    let user = auth.currentUser;
     if (!user) {
       await new Promise<void>((resolve) => {
-        const unsub = firebaseAuth.onAuthStateChanged((u) => {
+        const unsub = auth.onAuthStateChanged((u) => {
           user = u;
           unsub();
           resolve();

@@ -82,7 +82,9 @@ function DevelopersPage() {
               ? 'Loading Engineering Registry…'
               : isError
                 ? 'Database Offline'
-                : `${developers.length} ${developers.length === 1 ? 'Author' : 'Authors'} Active`}
+                : (publicDataQuery.data as { previewMode?: boolean } | undefined)?.previewMode
+                  ? `Preview Mode · ${developers.length} Sample Profiles`
+                  : `${developers.length} ${developers.length === 1 ? 'Author' : 'Authors'} Active`}
           </span>
         </div>
 

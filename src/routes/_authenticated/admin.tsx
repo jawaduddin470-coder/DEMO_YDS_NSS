@@ -118,7 +118,7 @@ type RegistrationRow = {
 };
 
 function getIdToken(): Promise<string | null> {
-  const user = firebaseAuth.currentUser;
+  const user = firebaseAuth?.currentUser;
   if (!user) return Promise.resolve(null);
   return user.getIdToken();
 }
@@ -220,7 +220,7 @@ function AdminPanel() {
   const [showAnnouncementPreview, setShowAnnouncementPreview] = useState(false);
   const [announcementFormLoaded, setAnnouncementFormLoaded] = useState(false);
 
-  const adminUserEmail: string = (routeCtx as any)?.user?.email ?? firebaseAuth.currentUser?.email ?? '';
+  const adminUserEmail: string = (routeCtx as any)?.user?.email ?? firebaseAuth?.currentUser?.email ?? '';
   const isSuperAdmin: boolean = (routeCtx as any)?.isSuperAdmin ?? false;
   const idTokenFromCtx: string = (routeCtx as any)?.idToken ?? '';
 
@@ -773,7 +773,9 @@ function AdminPanel() {
   const signOut = async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await fbSignOut(firebaseAuth);
+    if (firebaseAuth) {
+      await fbSignOut(firebaseAuth);
+    }
     navigate({ to: '/auth', replace: true });
   };
 

@@ -113,6 +113,7 @@ function RegisterPage() {
                 <RegistrationForm
                   selectedTableId={selectedTableId}
                   registrationDeadlineOverride={announcementQuery.data?.registrationDeadlineOverride ?? null}
+                  previewMode={Boolean((announcementQuery.data as { previewMode?: boolean } | undefined)?.previewMode)}
                 />
               ) : (
                 <RegistrationClosedNotice

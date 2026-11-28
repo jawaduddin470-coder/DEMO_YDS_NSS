@@ -42,11 +42,13 @@ const FORM_STEPS = [
 interface RegistrationFormProps {
   selectedTableId?: string | null;
   registrationDeadlineOverride?: string | null;
+  previewMode?: boolean;
 }
 
 export function RegistrationForm({
   selectedTableId,
   registrationDeadlineOverride,
+  previewMode = false,
 }: RegistrationFormProps) {
   const [currentStep, setCurrentStep] = useState<number>(1);
 
@@ -213,6 +215,11 @@ export function RegistrationForm({
 
     if (submitting) return;
 
+    if (previewMode) {
+      setServerError('PREVIEW MODE — REGISTRATION SUBMISSIONS DISABLED');
+      return;
+    }
+
     if (isPastDeadline) {
       setServerError('Registration for YDS 2026 has officially closed. Applications are no longer accepted.');
       return;
@@ -265,9 +272,9 @@ export function RegistrationForm({
 
       setSubmittedAppId(result.applicationId);
       setSubmittedTeamName(temporaryTeamName.trim());
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      const msg = err?.message || '';
+      const msg = err instanceof Error ? err.message : '';
       if (msg.includes('DUPLICATE')) {
         setServerError(
           'An application has already been submitted with this email address. Each team can register only once.',
@@ -315,6 +322,29 @@ export function RegistrationForm({
         </span>
         <span>{YDS_CONFIG.edition}</span>
       </div>
+
+      {previewMode && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 16px',
+            marginBottom: '16px',
+            borderRadius: '10px',
+            background: '#0e1a2b',
+            border: '1px solid #c69b4b',
+            color: '#f3d796',
+            fontSize: '12px',
+            fontWeight: 700,
+            letterSpacing: '0.08em',
+          }}
+        >
+          <Info size={16} className="flex-none" aria-hidden="true" />
+          <span>PREVIEW MODE — REGISTRATION SUBMISSIONS DISABLED</span>
+        </div>
+      )}
 
       {/* Stepper Progress Bar */}
       <nav className="yds-stepper" aria-label="Registration Steps">
@@ -901,12 +931,18 @@ export function RegistrationForm({
             CONTINUE <ArrowRight size={16} />
           </Button>
         ) : (
-          <Button type="submit" disabled={submitting || isPastDeadline} className="min-w-[220px]">
-            {isPastDeadline
-              ? 'REGISTRATION CLOSED'
-              : submitting
-                ? 'VALIDATING & SUBMITTING…'
-                : 'SUBMIT TEAM APPLICATION'}{' '}
+          <Button
+            type="submit"
+            disabled={submitting || isPastDeadline || previewMode}
+            className="min-w-[220px]"
+          >
+            {previewMode
+              ? 'SUBMISSIONS DISABLED (PREVIEW)'
+              : isPastDeadline
+                ? 'REGISTRATION CLOSED'
+                : submitting
+                  ? 'VALIDATING & SUBMITTING…'
+                  : 'SUBMIT TEAM APPLICATION'}{' '}
             <ArrowRight size={17} />
           </Button>
         )}

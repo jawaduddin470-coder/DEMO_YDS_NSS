@@ -1,8 +1,10 @@
 import { createServerFn } from '@tanstack/react-start';
+import { assertNotPreviewMode, isPreviewMode } from '@/lib/preview-data';
 
 export const verifyAdminSession = createServerFn({ method: 'POST' })
   .validator((data: { idToken: string }) => data)
   .handler(async ({ data }) => {
+    assertNotPreviewMode('Admin authentication');
     const { requireAdminByToken } = await import('@/services/auth');
     const admin = await requireAdminByToken(data.idToken);
     return {
@@ -15,6 +17,9 @@ export const verifyAdminSession = createServerFn({ method: 'POST' })
 export const checkAdminSession = createServerFn({ method: 'POST' })
   .validator((data: { idToken: string }) => data)
   .handler(async ({ data }) => {
+    if (isPreviewMode()) {
+      return { authorized: false, email: null, role: null, isSuperAdmin: false };
+    }
     try {
       const { requireAdminByToken } = await import('@/services/auth');
       const admin = await requireAdminByToken(data.idToken);

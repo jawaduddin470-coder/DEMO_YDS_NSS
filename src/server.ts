@@ -50,6 +50,10 @@ async function handleImageRequest(request: Request): Promise<Response | null> {
   const match = url.pathname.match(/^\/api\/images\/([a-f0-9]{24})$/);
   if (!match) return null;
 
+  if (process.env['PREVIEW_MODE'] === 'true') {
+    return new Response('Preview Mode: GridFS disabled', { status: 404 });
+  }
+
   const imageId = match[1]!;
 
   try {

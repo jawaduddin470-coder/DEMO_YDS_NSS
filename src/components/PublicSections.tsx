@@ -177,7 +177,11 @@ export function PublicSections() {
               ) : (
                 <>
                   <Shield size={14} aria-hidden="true" />
-                  <span>Pending Release</span>
+                  <span>
+                    {(publicData.data as { previewMode?: boolean } | undefined)?.previewMode
+                      ? 'Preview Mode'
+                      : 'Pending Release'}
+                  </span>
                 </>
               )}
             </div>

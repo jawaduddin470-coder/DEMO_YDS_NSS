@@ -107,7 +107,9 @@ function OrganisersPage() {
               ? 'Loading Secretariat…'
               : isError
                 ? 'Database Offline'
-                : `${totalCount} ${totalCount === 1 ? 'Member' : 'Members'} Active`}
+                : (publicDataQuery.data as { previewMode?: boolean } | undefined)?.previewMode
+                  ? `Preview Mode · ${totalCount} Sample Profiles`
+                  : `${totalCount} ${totalCount === 1 ? 'Member' : 'Members'} Active`}
           </span>
         </div>
 

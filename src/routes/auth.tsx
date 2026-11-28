@@ -1,6 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { firebaseAuth, googleProvider } from '@/integrations/firebase/client';
+import {
+  firebaseAuth,
+  googleProvider,
+  isFirebaseConfigured,
+} from '@/integrations/firebase/client';
 import { signInWithPopup, onAuthStateChanged, signOut as fbSignOut } from 'firebase/auth';
 import { checkAdminSession } from '@/functions/auth';
 import { YDS_CONFIG } from '@/config/yds';
@@ -117,7 +121,9 @@ function AuthPage() {
   const [deniedEmail, setDeniedEmail] = useState('');
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(firebaseAuth, async (user) => {
+    if (!isFirebaseConfigured || !firebaseAuth) return;
+    const auth = firebaseAuth;
+    const unsub = onAuthStateChanged(auth, async (user) => {
       if (user) {
         try {
           const idToken = await user.getIdToken();
@@ -125,12 +131,12 @@ function AuthPage() {
           if (ok) {
             navigate({ to: '/admin', replace: true });
           } else {
-            await fbSignOut(firebaseAuth);
+            await fbSignOut(auth);
             setDeniedEmail(user.email ?? '');
             setDenied(true);
           }
         } catch {
-          await fbSignOut(firebaseAuth);
+          await fbSignOut(auth);
           setDeniedEmail(user.email ?? '');
           setDenied(true);
         }
@@ -140,6 +146,7 @@ function AuthPage() {
   }, [navigate]);
 
   const doSignIn = async () => {
+    if (!isFirebaseConfigured || !firebaseAuth || !googleProvider) return;
     setBusy(true);
     setDenied(false);
     try {
@@ -153,8 +160,9 @@ function AuthPage() {
         setDeniedEmail(result.user.email ?? '');
         setDenied(true);
       }
-    } catch (err: any) {
-      if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(err?.code)) {
+    } catch (err: unknown) {
+      const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code) : '';
+      if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(code)) {
         console.error('Google sign-in error:', err);
       }
     } finally {
@@ -365,18 +373,35 @@ function AuthPage() {
                 Admin Portal
               </h1>
               <p style={{ textAlign: 'center', fontSize: '0.82rem', color: '#4b5563', lineHeight: 1.5, margin: '0 0 1.5rem' }}>
-                Sign in with an authorized Google account to manage the YDS 2026 website.
+                {isFirebaseConfigured
+                  ? 'Sign in with an authorized Google account to manage the YDS 2026 website.'
+                  : 'PREVIEW MODE — AUTHENTICATION UNAVAILABLE. Firebase credentials are not configured for this preview deployment.'}
               </p>
 
               <button
-                style={{ ...GOOGLE_BTN, opacity: busy ? 0.7 : 1, marginBottom: '1rem' }}
-                disabled={busy}
+                style={{
+                  ...GOOGLE_BTN,
+                  opacity: !isFirebaseConfigured || busy ? 0.55 : 1,
+                  cursor: !isFirebaseConfigured ? 'not-allowed' : 'pointer',
+                  marginBottom: '1rem',
+                }}
+                disabled={!isFirebaseConfigured || busy}
                 onClick={doSignIn}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)'; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)'; }}
+                onMouseEnter={(e) => {
+                  if (isFirebaseConfigured) {
+                    (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+                }}
               >
                 <GoogleG />
-                {busy ? 'Signing in…' : 'Sign in with Google'}
+                {!isFirebaseConfigured
+                  ? 'Authentication Disabled in Preview'
+                  : busy
+                    ? 'Signing in…'
+                    : 'Sign in with Google'}
               </button>
 
               <p style={{ textAlign: 'center', fontSize: '0.72rem', color: '#9ca3af', margin: '0 0 1.25rem', lineHeight: 1.5 }}>
